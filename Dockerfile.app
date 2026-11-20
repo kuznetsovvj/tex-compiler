@@ -1,16 +1,17 @@
 FROM texcompiler-base:latest
 
-# Базовый образ - это TeX Live поверх Ubuntu 22.04, .NET в нем нет. Здесь ставится SDK,
-# которым ниже публикуется приложение. Пакет packages-microsoft-prod.deb подключает
-# репозиторий Microsoft: dotnet-sdk-10.0 в стандартных репозиториях Ubuntu 22.04 отсутствует.
+# Базовый образ - это TeX Live поверх Ubuntu 22.04, .NET в нем нет. Здесь ставится
+# SDK, которым ниже публикуется приложение. Дистрибутивные пакеты dotnet-sdk-10.0
+# Microsoft больше не публикует (пулы пакетов пусты и для jammy, и для noble),
+# поэтому SDK ставим официальным скриптом: последний патч-релиз 10.0.x.
 # Целевая версия - .NET 10 LTS: поддержка net8 закончилась в ноябре 2026.
+# libicu70 - зависимость рантайма (глобализация), в базовом образе её нет.
 RUN apt-get update && \
-    apt-get install -y wget ca-certificates curl gnupg && \
-    wget https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb -O packages-microsoft-prod.deb && \
-    dpkg -i packages-microsoft-prod.deb && \
-    rm -f packages-microsoft-prod.db && \
-    apt-get update && \
-    apt-get install -y dotnet-sdk-10.0 && \
+    apt-get install -y curl ca-certificates libicu70 && \
+    curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && \
+    bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet && \
+    ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet && \
+    rm /tmp/dotnet-install.sh && \
     rm -rf /var/lib/apt/lists/*
 
 # Клиент docker: приложение запускает компиляцию в одноразовых контейнерах через
